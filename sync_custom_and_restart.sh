@@ -8,9 +8,9 @@ MYCODO_SERVICE="mycodo"
 
 # Source → Destination mappings
 declare -A SYNC_DIRS=(
-  ["custom_functions"]="${MYCODO_ROOT}/mycodo/custom_functions"
-  ["custom_inputs"]="${MYCODO_ROOT}/mycodo/custom_inputs"
-  ["custom_outputs"]="${MYCODO_ROOT}/mycodo/custom_outputs"
+  ["custom_functions"]="${MYCODO_ROOT}/mycodo/functions/custom_functions"
+  ["custom_inputs"]="${MYCODO_ROOT}/mycodo/inputs/custom_inputs"
+  ["custom_outputs"]="${MYCODO_ROOT}/mycodo/outputs/custom_outputs"
 )
 
 echo "Using Mycodo-custom root: ${MYCODO_CUSTOM_ROOT}"
@@ -43,21 +43,11 @@ for SRC in "${!SYNC_DIRS[@]}"; do
     continue
   fi
 
-  echo "  echo "  -> ${SRC_PATH}  →  ${DEST_PATH}"
+  echo "  -> ${SRC_PATH}  →  ${DEST_PATH}"
 
-  # For custom_functions, flatten the structure - copy only .py files from subdirs
-  if [[ "$SRC" == "custom_functions" ]]; then
-    # Copy all .py files recursively, flattening to destination root
-    find "${SRC_PATH}" -name "*.py" -type f ! -name "__*" -exec cp -u {} "${DEST_PATH}/" \;
-  else
-    # For inputs/outputs, sync normally
-    rsync -a --update "${SRC_PATH}/" "${DEST_PATH}/"
-  fi"
-
-  # Only sync new or updated files (based on modification time)
-  # --update: skip files that are newer on the destination
-  # No --delete: keeps existing files in destination
-  rsync -a --update "${SRC_PATH}/" "${DEST_PATH}/"
+  # Copy all .py files recursively, flattening to destination root
+  # This ensures that scripts nested in folders are placed directly into destination
+  find "${SRC_PATH}" -name "*.py" -type f ! -name "__*" -exec cp -u {} "${DEST_PATH}/" \;
 done
 
 echo
